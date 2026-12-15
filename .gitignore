@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+auth/*
+!auth/.gitkeep
+reports/*
+!reports/.gitkeep
+*.json.key
+service-account*.json

@@ -1,0 +1,16 @@
+# core
+pytest>=8.0
+python-dotenv>=1.0
+openpyxl>=3.1
+pandas>=2.1
+sqlglot>=25.0
+PyYAML>=6.0
+# BigQuery (read-only queries)
+google-cloud-bigquery>=3.20
+db-dtypes>=1.2
+# Cogniz UI capture
+playwright>=1.45
+# AI judge (optional, JUDGE_ENABLED=true)
+deepeval>=2.0
+ragas>=0.2
+langchain-google-vertexai>=2.0

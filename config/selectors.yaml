@@ -1,0 +1,25 @@
+# CSS selectors for the Cogniz web UI, used by the Playwright capture.
+# The values below are FIRST GUESSES. Open Cogniz, press F12, and replace each one with the real selector.
+# Best of all: ask the dev team to add these data-testid attributes, then the tests never break on a redesign.
+
+new_chat_button: "[data-testid='new-chat'], button:has-text('New chat')"
+prompt_input: "[data-testid='chat-input'], textarea"
+send_button: "[data-testid='send'], button[type='submit']"
+
+# One answer block per turn; the last one is the newest answer.
+answer_block: "[data-testid='assistant-message'], .assistant-message"
+# Shown while Cogniz is still working (progress steps: decomposing, querying, judging ...).
+in_progress: "[data-testid='progress'], .progress-panel, text=/decomposing|planning|querying|judging|composing/i"
+# Something that only exists once the answer is complete (e.g. the insight text or the feedback buttons).
+answer_done: "[data-testid='answer-done'], [data-testid='feedback'], .insight"
+
+insight_text: "[data-testid='insight'], .insight"
+tables: "table"
+chips: "[data-testid='assumption-chip'], .chip"
+warnings: "[data-testid='warning'], .warning, [role='alert']"
+error_message: "[data-testid='error'], .error"
+
+# "How this was calculated" drawer with the SQL and the parameter table.
+how_calculated_toggle: "text=How this was calculated"
+sql_block: "[data-testid='sql'], pre code, pre"
+params_table: "[data-testid='params'] table, table.params"

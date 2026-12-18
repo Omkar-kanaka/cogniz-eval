@@ -140,6 +140,22 @@ same file:
 No code change is needed for an ordinary new test. You'd only touch Python if you're adding a genuinely
 new *kind* of check.
 
+Rules for golden SQL:
+
+- Never hard-code dates: use `@start` / `@end` (and `@cmp_start` / `@cmp_end`, `@today`) from the time expression.
+- Reuse `{{PLACEHOLDER}}` snippets from `Shared_SQL` instead of copying them.
+- Group at the grain the prompt asks for: "SKUs" means one row per pack size, "products" sums pack sizes (SR-26).
+- New goldens start as `AI_DRAFT` (reported, never fail the run); only a reviewed golden becomes `APPROVED`.
+- When you change an expected behaviour, add a dated line to `Review note` saying what changed and who confirmed it.
+
+Check a new or changed test before committing:
+
+```powershell
+pytest tests/unit/test_master_file.py                         # the sheet structure is valid
+pytest tests/test_cogniz.py --mode golden-only --ids TC-xxx   # the golden runs on BigQuery
+pytest tests/test_cogniz.py --ids TC-xxx                      # live, against Cogniz
+```
+
 ## Layout
 
 ```
@@ -165,7 +181,7 @@ scripts/login.py, scripts/ragas_report.py
 
 ## Development
 
-For changes to the Python code (not needed to add tests in Excel). See [CONTRIBUTING.md](CONTRIBUTING.md).
+For changes to the Python code (not needed to add tests in Excel).
 
 ```powershell
 pre-commit install                # once per clone: checks run on every commit
@@ -177,6 +193,13 @@ pytest tests/unit --cov           # unit tests with coverage
 
 The pre-commit hooks also block commits of `.env`, service-account keys, `moi_soi.json`, `auth/` logins and
 anything containing a private key. There is no CI yet: run the commands above before opening a pull request.
+
+- Every change to a check comes with a unit test in `tests/unit/` (small DataFrames, never the network).
+- Numbers are checked by code only; the AI judge scores wording, never whether numbers match.
+- All SQL goes through `BigQueryRunner.run` (single `SELECT` only, byte cap): don't add another path to BigQuery.
+- A new spec-rule check reports a line starting with its id (`"SR-xx: ..."`) so *Spec rules broken* picks it up.
+- A new report column is one line in `report.LAYOUT` plus a field on `ResultRow`.
+- Don't bypass the hooks with `--no-verify`.
 
 ## BigQuery access: two separate things
 

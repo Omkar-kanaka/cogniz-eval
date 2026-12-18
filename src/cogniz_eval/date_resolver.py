@@ -122,6 +122,11 @@ def _cmp(expr: str, start: date, end: date) -> tuple[date | None, date | None]:
     raise ValueError(f"Unknown comparison expression: {expr}")
 
 
+def cmp_for(expr: str, start: date, end: date) -> tuple[date | None, date | None]:
+    """Recompute a comparison period for a different start/end (e.g. Cogniz's own chosen end date)."""
+    return _cmp(expr, start, end)
+
+
 def resolve(expr: str, cmp_expr: str, today: date, feeds: list[str], feed_latest: dict[str, date]) -> Period:
     """feeds: the data feeds the test uses; feed_latest: latest loaded date per feed (queried at run start)."""
     feeds = [f for f in feeds if f and f != "none"]
@@ -130,7 +135,7 @@ def resolve(expr: str, cmp_expr: str, today: date, feeds: list[str], feed_latest
     lagging = [f for f in feeds if (today - feed_latest[f]).days > EXPECTED_LAG_DAYS.get(f, 1)]
 
     start, end = _main(expr, today, data_through)
-    if start is None:
+    if start is None or end is None:
         return p
     cs, ce = _cmp(cmp_expr, start, end)
 

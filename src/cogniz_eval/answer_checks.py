@@ -1,4 +1,4 @@
-"""Checks on the answer text and screen (spec rules SR-04, SR-09, SR-10, SR-14, SR-16)."""
+"""Checks on the answer text and screen (spec rules SR-02, SR-04, SR-09, SR-10, SR-14, SR-16)."""
 
 from __future__ import annotations
 
@@ -41,6 +41,7 @@ LAG_WORDS = (
     "data until",
     "not yet loaded",
 )
+PROXY_WORDS = ("sell-out", "sell out", "sellout", "mrp", "proxy")
 NO_DATA_WORDS = (
     "no data",
     "not available",
@@ -111,6 +112,12 @@ def mentions_lag(text: str) -> bool:
 def mentions_no_data(text: str) -> bool:
     low = text.lower()
     return any(w in low for w in NO_DATA_WORDS)
+
+
+def mentions_proxy(text: str) -> bool:
+    """SR-02: a product/category/city value must be labelled as sell-out at MRP."""
+    low = text.lower()
+    return any(w in low for w in PROXY_WORDS)
 
 
 def latency_target(seconds: float, multi_task: bool) -> str | None:

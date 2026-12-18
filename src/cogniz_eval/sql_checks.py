@@ -1,4 +1,4 @@
-"""Code checks on the SQL Cogniz shows in "How this was calculated" (spec rules SR-01, SR-05, SR-06, SR-07)."""
+"""Code checks on the SQL Cogniz shows in "How this was calculated" (spec rules SR-01, SR-02, SR-05, SR-06, SR-07)."""
 
 from __future__ import annotations
 
@@ -44,6 +44,9 @@ def check_cogniz_sql(sql: str, spec_rules: list[str], allow_legacy: bool = False
             failures.append("SR-01: GMV/sales taken from fact_sales (sell-out) instead of invoice.invoice_value")
         if "invoice_value" in low and "invoice_date" in low and "po_date" not in low:
             failures.append("SR-01: invoiced value dated by invoice_date instead of po_date")
+    # SR-02: value at product/category/city level must be sell-out at MRP (the master file tags only those tests)
+    if "SR-02" in spec_rules and "fact_sales" not in low:
+        failures.append("SR-02: value at product/category/city level not taken from fact_sales (sell-out)")
     # legacy tracker
     if "fact_purchase_order" in low and not allow_legacy:
         failures.append("Uses the old fact_purchase_order tracker")

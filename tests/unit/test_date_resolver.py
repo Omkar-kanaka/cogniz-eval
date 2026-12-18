@@ -102,3 +102,13 @@ def test_future_fixed_period_is_no_data():
 def test_params_only_include_set_values():
     p = resolve("last_month", "", date(2026, 12, 15), ["invoice"], fresh(date(2026, 12, 15)))
     assert set(p.params()) == {"today", "start", "end"}
+
+
+def test_cmp_for_follows_a_shorter_end():
+    from cogniz_eval.date_resolver import cmp_for
+
+    assert cmp_for("last_year_same_period", date(2026, 1, 1), date(2026, 12, 17)) == (
+        date(2025, 1, 1),
+        date(2025, 12, 17),
+    )
+    assert cmp_for("", date(2026, 1, 1), date(2026, 12, 17)) == (None, None)

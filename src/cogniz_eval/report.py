@@ -3,35 +3,14 @@
 from __future__ import annotations
 
 import statistics
-from dataclasses import asdict, dataclass, field
+from collections import Counter
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 
-COLUMNS = [
-    "Run ID",
-    "Run date",
-    "Test ID",
-    "Prompt",
-    "Resolved period",
-    "Compare period",
-    "Cogniz answer",
-    "Cogniz SQL",
-    "Cogniz parameters",
-    "Cogniz period matches?",
-    "Golden result",
-    "Cogniz result",
-    "Numbers match?",
-    "Expected behaviour met?",
-    "Spec rule failures",
-    "Response time (s)",
-    "Screenshot",
-    "DeepEval / Ragas scores",
-    "Result (PASS / FAIL / BLOCKED / REPORT-ONLY)",
-    "Failure reason",
-]
-FILL = {"PASS": "C6EFCE", "FAIL": "F8CBAD", "BLOCKED": "FFE699", "REPORT-ONLY": "DDEBF7", "SKIPPED": "EDEDED"}
+from .triage import ALL_TAGS
 
 
 @dataclass
@@ -49,6 +28,7 @@ class ResultRow:
     golden: str = ""
     cogniz: str = ""
     numbers_ok: str = ""
+    numbers_ok_cogniz_period: str = ""
     behaviour_ok: str = ""
     rule_failures: str = ""
     seconds: float | None = None
@@ -56,7 +36,48 @@ class ResultRow:
     judge: str = ""
     result: str = ""
     reason: str = ""
+    issue_category: str = ""
+    spec_rules_broken: str = ""
     multi_task: bool = False
+
+
+# (header, ResultRow field, column width): one place defines order, so columns can't drift apart.
+LAYOUT: list[tuple[str, str, int]] = [
+    ("Run ID", "run_id", 18),
+    ("Run date", "run_date", 11),
+    ("Test ID", "test_id", 9),
+    ("Prompt", "prompt", 40),
+    ("Resolved period", "period", 22),
+    ("Compare period", "cmp_period", 22),
+    ("Cogniz answer", "answer", 50),
+    ("Cogniz SQL", "sql", 50),
+    ("Cogniz parameters", "params", 30),
+    ("Cogniz period matches?", "period_ok", 12),
+    ("Golden result", "golden", 40),
+    ("Cogniz result", "cogniz", 40),
+    ("Numbers match?", "numbers_ok", 12),
+    ("Numbers match at Cogniz's own period?", "numbers_ok_cogniz_period", 12),
+    ("Expected behaviour met?", "behaviour_ok", 12),
+    ("Spec rule failures", "rule_failures", 40),
+    ("Response time (s)", "seconds", 10),
+    ("Screenshot", "screenshot", 30),
+    ("DeepEval / Ragas scores", "judge", 30),
+    ("Result (PASS / FAIL / BLOCKED / REPORT-ONLY)", "result", 14),
+    ("Failure reason", "reason", 60),
+    ("Issue category", "issue_category", 30),
+    ("Spec rules broken", "spec_rules_broken", 14),
+]
+COLUMNS = [h for h, _, _ in LAYOUT]
+RESULT_COL = COLUMNS.index("Result (PASS / FAIL / BLOCKED / REPORT-ONLY)")
+FILL = {"PASS": "C6EFCE", "FAIL": "F8CBAD", "BLOCKED": "FFE699", "REPORT-ONLY": "DDEBF7", "SKIPPED": "EDEDED"}
+EXCEL_CELL_MAX = 32000
+
+
+def tag_counts(rows: list[ResultRow]) -> Counter[str]:
+    counts: Counter[str] = Counter()
+    for r in rows:
+        counts.update(t.strip() for t in r.issue_category.split(",") if t.strip())
+    return counts
 
 
 @dataclass
@@ -77,9 +98,8 @@ class Recorder:
         ws.title = "Results"
         ws.append(COLUMNS)
         for r in self.rows:
-            d = asdict(r)
-            d.pop("multi_task")
-            ws.append([(str(v)[:32000] if isinstance(v, str) else v) for v in d.values()])
+            values = [getattr(r, attr) for _, attr, _ in LAYOUT]
+            ws.append([(v[:EXCEL_CELL_MAX] if isinstance(v, str) else v) for v in values])
         for c in ws[1]:
             c.font = Font(name="Arial", bold=True, color="FFFFFF")
             c.fill = PatternFill("solid", fgColor="1F3864")
@@ -88,11 +108,11 @@ class Recorder:
             for c in row:
                 c.font = Font(name="Arial", size=9)
                 c.alignment = Alignment(wrap_text=True, vertical="top")
-            res = row[18].value or ""
+            res = row[RESULT_COL].value or ""
             if res in FILL:
-                row[18].fill = PatternFill("solid", fgColor=FILL[res])
-        for i, w in enumerate([18, 11, 9, 40, 22, 22, 50, 50, 30, 12, 40, 40, 12, 12, 40, 10, 30, 30, 14, 60], 1):
-            ws.column_dimensions[ws.cell(1, i).column_letter].width = w
+                row[RESULT_COL].fill = PatternFill("solid", fgColor=FILL[res])
+        for i, (_, _, width) in enumerate(LAYOUT, 1):
+            ws.column_dimensions[ws.cell(1, i).column_letter].width = width
         ws.freeze_panes = "D2"
 
         s = wb.create_sheet("Summary", 0)
@@ -100,17 +120,21 @@ class Recorder:
         times = [r.seconds for r in self.rows if r.seconds]
         single = [r.seconds for r in self.rows if r.seconds and not r.multi_task]
         multi = [r.seconds for r in self.rows if r.seconds and r.multi_task]
+        tags = tag_counts(self.rows)
         lines = [
             ("Run ID", self.run_id),
             ("Run date", self.run_date),
             ("Tests", len(self.rows)),
-            *[(k, v) for k, v in counts.items()],
+            *counts.items(),
             (
                 "Median answer time, single-task (s) — target ≤ 12",
                 round(statistics.median(single), 1) if single else "—",
             ),
             ("Median answer time, multi-part (s) — target ≤ 20", round(statistics.median(multi), 1) if multi else "—"),
             ("Slowest answer (s)", max(times) if times else "—"),
+            ("", ""),
+            ("Issue category (tests tagged)", ""),
+            *[(t, tags.get(t, 0)) for t in ALL_TAGS],
         ]
         for k, v in lines:
             s.append([k, v])

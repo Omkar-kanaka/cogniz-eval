@@ -1,4 +1,5 @@
 """All settings come from .env (see .env.example), so nothing secret lives in code."""
+
 from __future__ import annotations
 
 import os
@@ -31,9 +32,11 @@ class Settings:
     bq_location: str
     bq_max_bytes: int
     judge_enabled: bool
-    judge_provider: str
     judge_model: str
-    vertex_project: str
+    gemini_api_key: str | None
+    judge_provider: str  # "vertex" (service-account key) or "api_key" (GEMINI_API_KEY)
+    judge_credentials: Path | None  # service-account key JSON for the judge (Vertex AI)
+    vertex_project: str | None  # empty = the key file's own project_id
     vertex_location: str
     master_file: Path
     reports_dir: Path
@@ -55,10 +58,12 @@ def get_settings() -> Settings:
         bq_location=_clean("BQ_LOCATION", "asia-south1"),
         bq_max_bytes=int(_clean("BQ_MAX_BYTES", str(10 * 1024**3))),
         judge_enabled=_bool("JUDGE_ENABLED"),
-        judge_provider=_clean("JUDGE_PROVIDER", "vertex"),
-        judge_model=_clean("JUDGE_MODEL", "gemini-2.5-pro"),
-        vertex_project=_clean("VERTEX_PROJECT", "moi-soi"),
-        vertex_location=_clean("VERTEX_LOCATION", "asia-south1"),
+        judge_model=_clean("JUDGE_MODEL", "gemini-3.5-flash-lite"),
+        gemini_api_key=_clean("GEMINI_API_KEY") or None,
+        judge_provider=_clean("JUDGE_PROVIDER", "api_key").lower(),
+        judge_credentials=_path("JUDGE_CREDENTIALS", "") if _clean("JUDGE_CREDENTIALS") else None,
+        vertex_project=_clean("VERTEX_PROJECT") or None,
+        vertex_location=_clean("VERTEX_LOCATION", "global"),
         master_file=_path("MASTER_FILE", "data/Cogniz_Automation_Master.xlsx"),
         reports_dir=_path("REPORTS_DIR", "reports"),
         timezone=_clean("TIMEZONE", "Asia/Kolkata"),

@@ -45,3 +45,10 @@ def test_value_mode():
 def test_cogniz_empty_fails():
     g = pd.DataFrame({"x": ["a"], "v": [1.0]})
     assert not compare(g, pd.DataFrame(), "table").ok
+
+
+def test_gap_and_missing_row_counts():
+    g = pd.DataFrame({"channel": ["Blinkit", "DMart"], "gmv": [1000.0, 2000.0]})
+    c = pd.DataFrame({"channel": ["Blinkit"], "gmv": [1040.0]})
+    r = compare(g, c)
+    assert r.missing_rows == 1 and round(r.max_gap_pct, 1) == 3.8

@@ -9,3 +9,13 @@ reports/*
 !reports/.gitkeep
 *.json.key
 service-account*.json
+user_data.json
+.mcp.json
+moi_soi.json
+.deepeval/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+*.log

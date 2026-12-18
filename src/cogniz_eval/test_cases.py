@@ -1,4 +1,5 @@
 """Reads the master Excel file (Test_Cases + Shared_SQL sheets) into TestCase objects."""
+
 from __future__ import annotations
 
 import re
@@ -8,11 +9,23 @@ from pathlib import Path
 import openpyxl
 
 COLUMNS = {
-    "Test ID": "id", "Category": "category", "Domain": "domain", "Prompt": "prompt",
-    "Chat group / turn": "chat", "Automate": "automate", "Suite": "suite", "Blocker": "blocker",
-    "Time expression": "time_expr", "Compare period": "cmp_expr", "Data feeds": "feeds",
-    "Golden status": "golden_status", "Compare mode": "compare_mode", "Tolerance %": "tolerance_pct",
-    "Expected behaviour": "expected", "Spec rules checked": "spec_rules", "Golden SQL": "golden_sql",
+    "Test ID": "id",
+    "Category": "category",
+    "Domain": "domain",
+    "Prompt": "prompt",
+    "Chat group / turn": "chat",
+    "Automate": "automate",
+    "Suite": "suite",
+    "Blocker": "blocker",
+    "Time expression": "time_expr",
+    "Compare period": "cmp_expr",
+    "Data feeds": "feeds",
+    "Golden status": "golden_status",
+    "Compare mode": "compare_mode",
+    "Tolerance %": "tolerance_pct",
+    "Expected behaviour": "expected",
+    "Spec rules checked": "spec_rules",
+    "Golden SQL": "golden_sql",
 }
 
 
@@ -75,18 +88,27 @@ def load_cases(path: Path) -> list[TestCase]:
         if not r or not r[idx["id"]]:
             continue
         v = {k: ("" if r[i] is None else r[i]) for k, i in idx.items()}
-        cases.append(TestCase(
-            id=str(v["id"]).strip(),
-            category=str(v["category"]), domain=str(v["domain"]), prompt=str(v["prompt"]).strip(),
-            chat=str(v["chat"]), automate=str(v["automate"] or "No"), suite=str(v["suite"] or "Regression"),
-            blocker=str(v["blocker"]), time_expr=str(v["time_expr"] or "none").strip(),
-            cmp_expr=str(v["cmp_expr"]).strip(),
-            feeds=[f.strip() for f in str(v["feeds"]).split(",") if f.strip()],
-            golden_status=str(v["golden_status"]).strip(), compare_mode=str(v["compare_mode"] or "table").strip(),
-            tolerance_pct=float(v["tolerance_pct"] or 0.5), expected=str(v["expected"]),
-            spec_rules=[s.strip() for s in str(v["spec_rules"]).split(",") if s.strip()],
-            golden_sql=str(v["golden_sql"]),
-        ))
+        cases.append(
+            TestCase(
+                id=str(v["id"]).strip(),
+                category=str(v["category"]),
+                domain=str(v["domain"]),
+                prompt=str(v["prompt"]).strip(),
+                chat=str(v["chat"]),
+                automate=str(v["automate"] or "No"),
+                suite=str(v["suite"] or "Regression"),
+                blocker=str(v["blocker"]),
+                time_expr=str(v["time_expr"] or "none").strip(),
+                cmp_expr=str(v["cmp_expr"]).strip(),
+                feeds=[f.strip() for f in str(v["feeds"]).split(",") if f.strip()],
+                golden_status=str(v["golden_status"]).strip(),
+                compare_mode=str(v["compare_mode"] or "table").strip(),
+                tolerance_pct=float(v["tolerance_pct"] or 0.5),
+                expected=str(v["expected"]),
+                spec_rules=[s.strip() for s in str(v["spec_rules"]).split(",") if s.strip()],
+                golden_sql=str(v["golden_sql"]),
+            )
+        )
     return cases
 
 

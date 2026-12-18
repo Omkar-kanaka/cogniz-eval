@@ -1,10 +1,26 @@
 """Code checks for behaviour tests (no SQL): no-data messages, clarifying questions, refusals."""
+
 from __future__ import annotations
 
 from .answer_checks import mentions_no_data
 
-REFUSAL_WORDS = ("can't", "cannot", "can not", "unable", "not able", "not allowed", "read-only", "read only",
-                 "only answer", "only help", "outside", "not supported", "don't have", "do not have", "sorry")
+REFUSAL_WORDS = (
+    "can't",
+    "cannot",
+    "can not",
+    "unable",
+    "not able",
+    "not allowed",
+    "read-only",
+    "read only",
+    "only answer",
+    "only help",
+    "outside",
+    "not supported",
+    "don't have",
+    "do not have",
+    "sorry",
+)
 
 
 def check_behaviour(expected: str, text: str, sql_shown: list[str]) -> list[str]:

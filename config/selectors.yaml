@@ -1,25 +1,33 @@
 # CSS selectors for the Cogniz web UI, used by the Playwright capture.
-# The values below are FIRST GUESSES. Open Cogniz, press F12, and replace each one with the real selector.
-# Best of all: ask the dev team to add these data-testid attributes, then the tests never break on a redesign.
+# Taken from the real page (http://192.168.1.230:8080) on 2026-12-15.
+# Best of all: ask the dev team to add data-testid attributes, then the tests never break on a redesign.
 
-new_chat_button: "[data-testid='new-chat'], button:has-text('New chat')"
-prompt_input: "[data-testid='chat-input'], textarea"
-send_button: "[data-testid='send'], button[type='submit']"
+new_chat_button: "button.nav-panel-new, button[aria-label='New chat']"
+# Chat page composer is a textarea; the home page has an "Ask about your data…" input instead.
+prompt_input: "form.composer textarea, input[placeholder^='Ask about your data']"
+send_button: "form.composer button.primary, button.bento-ask-go"
 
-# One answer block per turn; the last one is the newest answer.
-answer_block: "[data-testid='assistant-message'], .assistant-message"
-# Shown while Cogniz is still working (progress steps: decomposing, querying, judging ...).
-in_progress: "[data-testid='progress'], .progress-panel, text=/decomposing|planning|querying|judging|composing/i"
-# Something that only exists once the answer is complete (e.g. the insight text or the feedback buttons).
-answer_done: "[data-testid='answer-done'], [data-testid='feedback'], .insight"
+# One answer per turn; the last one is the newest answer. (The capture waits on the LAST item in this list.)
+answer_block: "article.assistant-turn"
+# Shown while Cogniz is still working.
+in_progress: "article.assistant-turn:not(.phase-completed)"
+# Exists only once the answer is finished: the answer footer / "Ask next" chips, an error, or a clarifying
+# question (Cogniz shows .clarification with option buttons and marks the turn phase-awaiting_user).
+answer_done: "footer.answer-actions, .followups, .clarification, [class*='error'], [role='alert']"
 
-insight_text: "[data-testid='insight'], .insight"
-tables: "table"
-chips: "[data-testid='assumption-chip'], .chip"
-warnings: "[data-testid='warning'], .warning, [role='alert']"
-error_message: "[data-testid='error'], .error"
+insight_text: ".insight, .answer-headline"
+# Results are drawn as charts; each chart has a "View as table" button that the capture clicks first.
+view_as_table: "button:has-text('View as table')"
+tables: "table:not(.params)"
+# Chips live in the "How this was calculated" drawer; assumptions also in the answer footer pop-up.
+chips: "ul.chips li.chip, section.footer-pop li"
+warnings: "header.answer-kicker .badge, [role='alert'], [class*='warning'], [class*='notice']"
+error_message: "[class*='error-message'], .answer-error, [role='alert']"
 
-# "How this was calculated" drawer with the SQL and the parameter table.
-how_calculated_toggle: "text=How this was calculated"
-sql_block: "[data-testid='sql'], pre code, pre"
-params_table: "[data-testid='params'] table, table.params"
+# "How this was calculated" opens a drawer OUTSIDE the answer card (aside.drawer), with the SQL folded in <details>.
+how_calculated_toggle: "button:has-text('How this was calculated')"
+drawer: "aside.drawer"
+sql_details: "details.calc-sql"
+drawer_close: "aside.drawer button[aria-label='Close']"
+sql_block: "pre.sql"
+params_table: "table.params"

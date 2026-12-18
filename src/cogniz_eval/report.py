@@ -1,4 +1,5 @@
 """Writes one results_<run id>.xlsx per run (columns as in the master file's Results_Template sheet)."""
+
 from __future__ import annotations
 
 import statistics
@@ -8,10 +9,28 @@ from pathlib import Path
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 
-COLUMNS = ["Run ID", "Run date", "Test ID", "Prompt", "Resolved period", "Compare period", "Cogniz answer",
-           "Cogniz SQL", "Cogniz parameters", "Cogniz period matches?", "Golden result", "Cogniz result",
-           "Numbers match?", "Expected behaviour met?", "Spec rule failures", "Response time (s)", "Screenshot",
-           "DeepEval / Ragas scores", "Result (PASS / FAIL / BLOCKED / REPORT-ONLY)", "Failure reason"]
+COLUMNS = [
+    "Run ID",
+    "Run date",
+    "Test ID",
+    "Prompt",
+    "Resolved period",
+    "Compare period",
+    "Cogniz answer",
+    "Cogniz SQL",
+    "Cogniz parameters",
+    "Cogniz period matches?",
+    "Golden result",
+    "Cogniz result",
+    "Numbers match?",
+    "Expected behaviour met?",
+    "Spec rule failures",
+    "Response time (s)",
+    "Screenshot",
+    "DeepEval / Ragas scores",
+    "Result (PASS / FAIL / BLOCKED / REPORT-ONLY)",
+    "Failure reason",
+]
 FILL = {"PASS": "C6EFCE", "FAIL": "F8CBAD", "BLOCKED": "FFE699", "REPORT-ONLY": "DDEBF7", "SKIPPED": "EDEDED"}
 
 
@@ -81,11 +100,18 @@ class Recorder:
         times = [r.seconds for r in self.rows if r.seconds]
         single = [r.seconds for r in self.rows if r.seconds and not r.multi_task]
         multi = [r.seconds for r in self.rows if r.seconds and r.multi_task]
-        lines = [("Run ID", self.run_id), ("Run date", self.run_date), ("Tests", len(self.rows)),
-                 *[(k, v) for k, v in counts.items()],
-                 ("Median answer time, single-task (s) — target ≤ 12", round(statistics.median(single), 1) if single else "—"),
-                 ("Median answer time, multi-part (s) — target ≤ 20", round(statistics.median(multi), 1) if multi else "—"),
-                 ("Slowest answer (s)", max(times) if times else "—")]
+        lines = [
+            ("Run ID", self.run_id),
+            ("Run date", self.run_date),
+            ("Tests", len(self.rows)),
+            *[(k, v) for k, v in counts.items()],
+            (
+                "Median answer time, single-task (s) — target ≤ 12",
+                round(statistics.median(single), 1) if single else "—",
+            ),
+            ("Median answer time, multi-part (s) — target ≤ 20", round(statistics.median(multi), 1) if multi else "—"),
+            ("Slowest answer (s)", max(times) if times else "—"),
+        ]
         for k, v in lines:
             s.append([k, v])
         s.column_dimensions["A"].width = 52

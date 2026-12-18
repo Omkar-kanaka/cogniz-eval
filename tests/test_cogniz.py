@@ -1,4 +1,5 @@
 """One test per row of the master file. See conftest.py for how to run."""
+
 from __future__ import annotations
 
 import json
@@ -39,8 +40,11 @@ def _cogniz_period_ok(params: dict, period) -> str:
 def test_case(case, settings, mode, run_date, shared_sql, bq, feed_latest, cogniz, recorder):
     row = recorder.new(case.id, case.prompt)
     period = resolve(case.time_expr, case.cmp_expr, run_date, case.feeds, feed_latest)
-    row.period = _period_text(period.start, period.end) + (" (no data)" if period.no_data else "") + \
-        (" (lag expected)" if period.lag_expected else "")
+    row.period = (
+        _period_text(period.start, period.end)
+        + (" (no data)" if period.no_data else "")
+        + (" (lag expected)" if period.lag_expected else "")
+    )
     row.cmp_period = _period_text(period.cmp_start, period.cmp_end)
     row.multi_task = " vs " in case.prompt.lower() or case.prompt.lower().startswith("compare")
 
@@ -77,7 +81,11 @@ def test_case(case, settings, mode, run_date, shared_sql, bq, feed_latest, cogni
     # ---------- 3. checks ----------
     if case.is_behaviour or period.no_data:
         b = check_behaviour(case.expected if not period.no_data else "no data", ans.full_text, ans.sql)
-        if period.no_data and period.lag_expected and not (ac.mentions_lag(ans.full_text) or ac.mentions_no_data(ans.full_text)):
+        if (
+            period.no_data
+            and period.lag_expected
+            and not (ac.mentions_lag(ans.full_text) or ac.mentions_no_data(ans.full_text))
+        ):
             b.append("SR-04/SR-14: expected a 'data complete through …' or 'no data' message")
         failures += b
         row.behaviour_ok = "No" if b else ("Yes" if has_code_check(case.expected) or period.no_data else "Judge/manual")
@@ -100,7 +108,7 @@ def test_case(case, settings, mode, run_date, shared_sql, bq, feed_latest, cogni
             row.numbers_ok = "Yes" if best.ok else "No"
             if not best.ok:
                 failures.append("Numbers: " + best.summary())
-            bad = ac.unbacked_numbers(ans.text, frames + [golden])
+            bad = ac.unbacked_numbers(ans.text, [*frames, golden])
             if bad:
                 rule_fails.append(f"SR-09: numbers in the answer not found in the results: {bad[:6]}")
         else:
@@ -117,6 +125,7 @@ def test_case(case, settings, mode, run_date, shared_sql, bq, feed_latest, cogni
     # ---------- 4. AI judge (optional) ----------
     if settings.judge_enabled and ans.text:
         from cogniz_eval.judge import judge_answer
+
         scores = judge_answer(settings, case.prompt, ans.full_text, row.cogniz or row.golden, case.expected)
         row.judge = json.dumps(scores)
         for k, v in scores.items():

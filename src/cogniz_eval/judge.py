@@ -3,6 +3,7 @@
 Off unless JUDGE_ENABLED=true. Numbers are never judged here; code compares numbers. The judge scores wording:
 does the answer stick to the data, answer the question, and follow the expected behaviour for the test?
 """
+
 from __future__ import annotations
 
 from functools import lru_cache
@@ -13,11 +14,14 @@ from .config import Settings
 @lru_cache(maxsize=1)
 def _vertex_llm(model: str, project: str, location: str, creds_path: str | None):
     from langchain_google_vertexai import ChatVertexAI
+
     creds = None
     if creds_path:
         from google.oauth2 import service_account
+
         creds = service_account.Credentials.from_service_account_file(
-            creds_path, scopes=["https://www.googleapis.com/auth/cloud-platform"])
+            creds_path, scopes=["https://www.googleapis.com/auth/cloud-platform"]
+        )
     return ChatVertexAI(model=model, project=project, location=location, credentials=creds, temperature=0)
 
 
@@ -52,15 +56,25 @@ def judge_answer(s: Settings, prompt: str, answer: str, result_rows: str, expect
     from deepeval.test_case import LLMTestCase, LLMTestCaseParams
 
     model = deepeval_model(s)
-    tc = LLMTestCase(input=prompt, actual_output=answer, retrieval_context=[result_rows], expected_output=expected or None)
+    tc = LLMTestCase(
+        input=prompt, actual_output=answer, retrieval_context=[result_rows], expected_output=expected or None
+    )
     metrics = [FaithfulnessMetric(threshold=0.8, model=model), AnswerRelevancyMetric(threshold=0.7, model=model)]
     if expected:
-        metrics.append(GEval(
-            name="Expected behaviour",
-            criteria="Does the actual output follow every point of the expected behaviour? "
-                     "Ignore exact numbers; judge wording, labels, warnings, refusals and what is shown.",
-            evaluation_params=[LLMTestCaseParams.INPUT, LLMTestCaseParams.ACTUAL_OUTPUT, LLMTestCaseParams.EXPECTED_OUTPUT],
-            threshold=0.7, model=model))
+        metrics.append(
+            GEval(
+                name="Expected behaviour",
+                criteria="Does the actual output follow every point of the expected behaviour? "
+                "Ignore exact numbers; judge wording, labels, warnings, refusals and what is shown.",
+                evaluation_params=[
+                    LLMTestCaseParams.INPUT,
+                    LLMTestCaseParams.ACTUAL_OUTPUT,
+                    LLMTestCaseParams.EXPECTED_OUTPUT,
+                ],
+                threshold=0.7,
+                model=model,
+            )
+        )
     scores = {}
     for m in metrics:
         try:

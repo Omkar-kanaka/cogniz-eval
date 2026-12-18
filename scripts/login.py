@@ -2,13 +2,14 @@
 
 Run again whenever the saved login expires.
 """
+
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from cogniz_eval.config import get_settings  # noqa: E402
+from playwright.sync_api import sync_playwright
 
-from playwright.sync_api import sync_playwright  # noqa: E402
+from cogniz_eval.config import get_settings
 
 
 def main():

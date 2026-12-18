@@ -1,4 +1,5 @@
 """All settings come from .env (see .env.example), so nothing secret lives in code."""
+
 from __future__ import annotations
 
 import os

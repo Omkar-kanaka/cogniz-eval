@@ -3,8 +3,10 @@
 Sign in once with `python scripts/login.py`; the saved session (auth/state.json) is reused.
 Selectors live in config/selectors.yaml so a UI change only needs a config edit.
 """
+
 from __future__ import annotations
 
+import contextlib
 import re
 import time
 from dataclasses import dataclass, field
@@ -20,11 +22,11 @@ from .config import ROOT, Settings
 class CognizAnswer:
     prompt: str
     text: str = ""
-    tables: list[list[list[str]]] = field(default_factory=list)   # each table: rows of cell texts (row 0 = header)
+    tables: list[list[list[str]]] = field(default_factory=list)  # each table: rows of cell texts (row 0 = header)
     chips: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
-    sql: list[str] = field(default_factory=list)                  # one per query shown
-    params: dict[str, object] = field(default_factory=dict)       # @name -> value (dates parsed)
+    sql: list[str] = field(default_factory=list)  # one per query shown
+    params: dict[str, object] = field(default_factory=dict)  # @name -> value (dates parsed)
     seconds: float = 0.0
     screenshot: str = ""
     error: str = ""
@@ -44,7 +46,10 @@ _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 def parse_params(rows: list[list[str]]) -> dict[str, object]:
-    """Parameter table rows -> {name: value}. A range '2026-11-01..2026-11-30' (or 'to') gives name_start/name_end too."""
+    """Parameter table rows -> {name: value}.
+
+    A range '2026-11-01..2026-11-30' (or 'to') also gives name_start/name_end.
+    """
     out: dict[str, object] = {}
     for r in rows:
         cells = [c.strip() for c in r if c and c.strip()]
@@ -79,23 +84,24 @@ class CognizClient:
         self.current_group: str | None = None
 
     # ---------- lifecycle ----------
-    def start(self) -> "CognizClient":
+    def start(self) -> CognizClient:
         from playwright.sync_api import sync_playwright
+
         if not self.s.cogniz_auth_state.exists():
             raise RuntimeError("No saved Cogniz login. Run: python scripts/login.py")
         self._pw = sync_playwright().start()
         self._browser = self._pw.chromium.launch(headless=self.s.headless)
-        self._ctx = self._browser.new_context(storage_state=str(self.s.cogniz_auth_state), viewport={"width": 1440, "height": 1000})
+        self._ctx = self._browser.new_context(
+            storage_state=str(self.s.cogniz_auth_state), viewport={"width": 1440, "height": 1000}
+        )
         self.page = self._ctx.new_page()
         self.page.goto(self.s.cogniz_url, wait_until="domcontentloaded")
         return self
 
     def close(self) -> None:
         for x in (self._ctx, self._browser):
-            try:
+            with contextlib.suppress(Exception):
                 x and x.close()
-            except Exception:
-                pass
         if self._pw:
             self._pw.stop()
 
@@ -134,7 +140,9 @@ class CognizClient:
         try:
             page.wait_for_function(
                 "([sel, n]) => document.querySelectorAll(sel).length > n",
-                arg=[self.sel["answer_block"].split(",")[-1].strip(), before], timeout=30000)
+                arg=[self.sel["answer_block"].split(",")[-1].strip(), before],
+                timeout=30000,
+            )
             block = page.locator(self.sel["answer_block"]).last
             block.locator(self.sel["answer_done"]).first.wait_for(timeout=self.s.answer_timeout_s * 1000)
         except Exception as e:  # timeout or a selector that needs updating

@@ -1,4 +1,5 @@
 """Runs SQL on BigQuery: read-only, with a byte cap, named date parameters and shared-SQL placeholders."""
+
 from __future__ import annotations
 
 import re
@@ -12,7 +13,9 @@ from .config import Settings
 
 # Table and date column used to find each feed's latest loaded day.
 FEED_SQL = {
-    "invoice": "SELECT MAX(po_date) FROM `{p}.retail_raw_data.purchase_order` WHERE NOT is_deleted AND po_date <= @today",
+    "invoice": (
+        "SELECT MAX(po_date) FROM `{p}.retail_raw_data.purchase_order` WHERE NOT is_deleted AND po_date <= @today"
+    ),
     "po_intake": "SELECT MAX(po_date) FROM `{p}.retail_raw_data.po_headers` WHERE NOT is_deleted AND po_date <= @today",
     "sell_out": "SELECT MAX(date_key) FROM `{p}.retail_master.fact_sales` WHERE date_key <= @today",
     "stock": "SELECT MAX(date_key) FROM `{p}.retail_master.fact_availability` WHERE date_key <= @today",
@@ -30,11 +33,13 @@ class ReadOnlyViolation(Exception):
 
 def expand(sql: str, shared: dict[str, str]) -> str:
     """Replace {{PO_TRACKER}} / {{GMV_BASE}} with the text from the Shared_SQL sheet."""
+
     def sub(m):
         key = "{{" + m.group(1) + "}}"
         if key not in shared:
             raise KeyError(f"Unknown shared SQL placeholder {key}")
         return shared[key]
+
     return _PLACEHOLDER.sub(sub, sql)
 
 
@@ -70,8 +75,11 @@ class BigQueryRunner:
         if settings.google_credentials:
             creds = service_account.Credentials.from_service_account_file(
                 settings.google_credentials,
-                scopes=["https://www.googleapis.com/auth/bigquery.readonly",
-                        "https://www.googleapis.com/auth/cloud-platform.read-only"])
+                scopes=[
+                    "https://www.googleapis.com/auth/bigquery.readonly",
+                    "https://www.googleapis.com/auth/cloud-platform.read-only",
+                ],
+            )
         self.client = bigquery.Client(project=settings.bq_project, location=settings.bq_location, credentials=creds)
 
     def _params(self, sql: str, values: dict) -> list:

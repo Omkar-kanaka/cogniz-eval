@@ -6,6 +6,7 @@ Examples (PowerShell, from the repo folder):
   pytest tests/test_cogniz.py --ids TC-001,TC-062                   # just these tests
   pytest tests/unit                                                 # framework unit tests (no network)
 """
+
 from __future__ import annotations
 
 from datetime import date, datetime
@@ -20,11 +21,19 @@ from cogniz_eval.test_cases import load_cases, load_shared_sql, select
 
 def pytest_addoption(parser):
     g = parser.getgroup("cogniz")
-    g.addoption("--suite", default="smoke", choices=["smoke", "regression", "all"],
-                help="smoke = Suite column 'Smoke'; regression/all = every automated test")
+    g.addoption(
+        "--suite",
+        default="smoke",
+        choices=["smoke", "regression", "all"],
+        help="smoke = Suite column 'Smoke'; regression/all = every automated test",
+    )
     g.addoption("--ids", default="", help="comma-separated Test IDs, e.g. TC-001,TC-062 (overrides --suite)")
-    g.addoption("--mode", default="live", choices=["live", "golden-only"],
-                help="golden-only runs only the golden SQL on BigQuery (no Cogniz)")
+    g.addoption(
+        "--mode",
+        default="live",
+        choices=["live", "golden-only"],
+        help="golden-only runs only the golden SQL on BigQuery (no Cogniz)",
+    )
     g.addoption("--run-date", default="", help="YYYY-MM-DD; golden-only mode only (Cogniz always uses today)")
     g.addoption("--master", default="", help="path to the master Excel file (default from .env)")
 
@@ -71,6 +80,7 @@ def shared_sql(pytestconfig):
 @pytest.fixture(scope="session")
 def bq(settings):
     from cogniz_eval.bq_runner import BigQueryRunner
+
     return BigQueryRunner(settings)
 
 
@@ -81,8 +91,10 @@ def feed_latest(bq, run_date):
 
 @pytest.fixture(scope="session")
 def recorder(pytestconfig, run_date, mode):
-    rec = Recorder(run_id=datetime.now().strftime("%Y%m%d_%H%M%S") + ("_golden" if mode == "golden-only" else ""),
-                   run_date=str(run_date))
+    rec = Recorder(
+        run_id=datetime.now().strftime("%Y%m%d_%H%M%S") + ("_golden" if mode == "golden-only" else ""),
+        run_date=str(run_date),
+    )
     pytestconfig.stash["recorder"] = rec
     return rec
 
@@ -93,6 +105,7 @@ def cogniz(settings, mode, recorder):
         yield None
         return
     from cogniz_eval.cogniz_client import CognizClient
+
     client = CognizClient(settings, settings.reports_dir / f"screens_{recorder.run_id}").start()
     yield client
     client.close()

@@ -16,22 +16,29 @@ def test_read_only_guard():
 
 
 def test_expand_and_params():
-    sql = expand("WITH {{GMV_BASE}} SELECT * FROM po WHERE d BETWEEN @start AND @end AND s = '@not_a_param'",
-                 {"{{GMV_BASE}}": "po AS (SELECT 1 AS d)"})
+    sql = expand(
+        "WITH {{GMV_BASE}} SELECT * FROM po WHERE d BETWEEN @start AND @end AND s = '@not_a_param'",
+        {"{{GMV_BASE}}": "po AS (SELECT 1 AS d)"},
+    )
     assert "po AS (SELECT 1" in sql
     assert used_params(sql) == {"start", "end"}
 
 
 def test_sql_checks_gmv_from_sell_out_and_limit():
-    sql = "SELECT platform_key, SUM(gmv) FROM `moi-soi.retail_master.fact_sales` WHERE date_key BETWEEN @a AND @b GROUP BY 1"
+    sql = (
+        "SELECT platform_key, SUM(gmv) FROM `moi-soi.retail_master.fact_sales` "
+        "WHERE date_key BETWEEN @a AND @b GROUP BY 1"
+    )
     f = check_cogniz_sql(sql, ["SR-01", "SR-07"])
     assert any("SR-01" in x for x in f) and any("LIMIT" in x for x in f)
 
 
 def test_sql_checks_clean_query():
-    sql = ("SELECT p.po_date, SUM(i.invoice_value) FROM `moi-soi.retail_raw_data.invoice` i JOIN "
-           "`moi-soi.retail_raw_data.purchase_order` p ON p.id = i.purchase_order_id "
-           "WHERE p.po_date BETWEEN @s AND @e GROUP BY 1 LIMIT 50000")
+    sql = (
+        "SELECT p.po_date, SUM(i.invoice_value) FROM `moi-soi.retail_raw_data.invoice` i JOIN "
+        "`moi-soi.retail_raw_data.purchase_order` p ON p.id = i.purchase_order_id "
+        "WHERE p.po_date BETWEEN @s AND @e GROUP BY 1 LIMIT 50000"
+    )
     assert check_cogniz_sql(sql, ["SR-01", "SR-07"]) == []
 
 

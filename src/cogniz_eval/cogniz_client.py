@@ -12,6 +12,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -55,7 +56,7 @@ def parse_params(rows: list[list[str]]) -> dict[str, object]:
         cells = [c.strip() for c in r if c and c.strip()]
         if len(cells) < 2:
             continue
-        name = cells[0].lstrip("@")
+        name = cells[0].lstrip("@").strip()  # Cogniz shows "@ t1_r1_start" (with a space)
         val = cells[-1]
         dates = _DATE.findall(val)
         if len(dates) == 2:
@@ -80,7 +81,11 @@ class CognizClient:
         self.sel = load_selectors()
         self.shots = screenshot_dir
         self.shots.mkdir(parents=True, exist_ok=True)
-        self._pw = self._browser = self._ctx = self.page = None
+        # Playwright objects, set by start(); typed Any because playwright is imported lazily.
+        self._pw: Any = None
+        self._browser: Any = None
+        self._ctx: Any = None
+        self.page: Any = None
         self.current_group: str | None = None
 
     # ---------- lifecycle ----------
@@ -151,22 +156,46 @@ class CognizClient:
         ans.seconds = round(time.monotonic() - t0, 1)
         block = page.locator(self.sel["answer_block"]).last
         try:
-            ans.text = "\n".join(self._texts(self.sel["insight_text"], block)) or block.inner_text()
+            ans.text = "\n".join(dict.fromkeys(self._texts(self.sel["insight_text"], block))) or block.inner_text()
+            # Results are charts: switch each one to its table view so the numbers can be read.
+            if self.sel.get("view_as_table"):
+                for btn in block.locator(self.sel["view_as_table"]).all():
+                    with contextlib.suppress(Exception):
+                        btn.click(timeout=3000)
+                page.wait_for_timeout(500)
             ans.tables = self._tables(block)
-            ans.chips = self._texts(self.sel["chips"], block)
             ans.warnings = self._texts(self.sel["warnings"], block)
             errs = self._texts(self.sel["error_message"], block)
             if errs and not ans.error:
                 ans.error = " | ".join(errs)
+            chips = self._texts(self.sel["chips"], block)
             toggle = block.locator(self.sel["how_calculated_toggle"]).first
             if toggle.count():
                 toggle.click()
-                page.wait_for_timeout(500)
-                ans.sql = self._texts(self.sel["sql_block"], block)
-                prm = block.locator(self.sel["params_table"]).first
-                if prm.count():
-                    rows = [[c for c in tr.locator("th, td").all_inner_texts()] for tr in prm.locator("tr").all()]
-                    ans.params = parse_params(rows[1:])
+                # The drawer opens outside the answer card, so read it from the page.
+                drawer = page.locator(self.sel.get("drawer", "body")).last
+                drawer.wait_for(state="visible", timeout=10000)
+                if self.sel.get("sql_details"):
+                    # Unfold "SQL behind this answer" directly: a click can be lost while the drawer slides in.
+                    drawer.locator(self.sel["sql_details"]).evaluate_all("els => els.forEach(e => { e.open = true; })")
+                sql_loc = drawer.locator(self.sel["sql_block"])
+                with contextlib.suppress(Exception):
+                    sql_loc.first.wait_for(state="attached", timeout=5000)
+                # text_content works even if the block is folded or still animating (inner_text would be empty).
+                ans.sql = [t.strip() for t in sql_loc.all_text_contents() if t.strip()]
+                chips += self._texts(self.sel["chips"], drawer)
+                for prm in drawer.locator(self.sel["params_table"]).all():
+                    rows = [
+                        [(c or "").strip() for c in tr.locator("th, td").all_text_contents()]
+                        for tr in prm.locator("tr").all()
+                    ]
+                    ans.params.update(parse_params(rows[1:]))
+                close = page.locator(self.sel["drawer_close"]).first if self.sel.get("drawer_close") else None
+                if close is not None and close.count():
+                    close.click()
+                else:
+                    page.keyboard.press("Escape")
+            ans.chips = list(dict.fromkeys(chips))
         except Exception as e:
             ans.error = (ans.error + " | " if ans.error else "") + f"Could not read answer: {e}"
         shot = self.shots / f"{test_id}.png"

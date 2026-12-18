@@ -81,7 +81,9 @@ def shared_sql(pytestconfig):
 def bq(settings):
     from cogniz_eval.bq_runner import BigQueryRunner
 
-    return BigQueryRunner(settings)
+    runner = BigQueryRunner(settings)
+    print(f"\nBigQuery identity: {runner.identity}")
+    return runner
 
 
 @pytest.fixture(scope="session")
@@ -116,3 +118,23 @@ def pytest_sessionfinish(session, exitstatus):
     if rec and rec.rows:
         path = rec.write(get_settings().reports_dir)
         print(f"\nResults written to {path}")
+
+
+def pytest_configure(config):
+    # Live logs (pytest.ini log_cli) show our "cogniz" progress lines; keep libraries' own chatter out of them.
+    import logging
+
+    for name in (
+        "httpx",
+        "httpcore",
+        "urllib3",
+        "google",
+        "google_genai",
+        "langchain",
+        "langchain_google_genai",
+        "deepeval",
+        "openai",
+        "asyncio",
+        "playwright",
+    ):
+        logging.getLogger(name).setLevel(logging.WARNING)

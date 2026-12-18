@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "bigquery-moi-soi": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@toolbox-sdk/server",
+        "--prebuilt",
+        "bigquery",
+        "--stdio"
+      ],
+      "env": {
+        "BIGQUERY_PROJECT": "moi-soi",
+        "BIGQUERY_LOCATION": "asia-south1"
+      }
+    }
+  }
+}
